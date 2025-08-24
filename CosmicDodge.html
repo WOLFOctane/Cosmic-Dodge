@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cosmic Dodge: Enhanced Difficulty</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: linear-gradient(to bottom, #0a0a2a, #1a1a3a, #0a0a2a);
+            color: #fff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            padding: 20px;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+            width: 100%;
+            max-width: 800px;
+            z-index: 2;
+        }
+        
+        h1 {
+            font-size: 3rem;
+            margin-bottom: 10px;
+            color: #f8f8ff;
+            text-shadow: 0 0 15px #6be6ff, 0 0 25px #6be6ff;
+            letter-spacing: 2px;
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            color: #a0d2ff;
+            margin-bottom: 25px;
+        }
+        
+        .game-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            height: 500px;
+            margin: 0 auto;
+            overflow: hidden;
+            border-radius: 10px;
+            box-shadow: 0 0 30px rgba(107, 230, 255, 0.3);
+        }
+        
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            cursor: crosshair;
+        }
+        
+        .ui-container {
+            position: absolute;
+            top: 15px;
+            left: 0;
+            width: 100%;
+            padding: 0 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 5;
+            pointer-events: none;
+        }
+        
+        .ui-container > * {
+            pointer-events: auto;
+        }
+        
+        .score-display {
+            background: rgba(0, 10, 30, 0.7);
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 1.2rem;
+            box-shadow: 0 0 15px rgba(107, 230, 255, 0.4);
+            border: 1px solid #4a90e2;
+        }
+        
+        #restartBtn, #startBtn, .difficulty-btn, #menuBtn {
+            background: linear-gradient(to bottom, #4a90e2, #2a52be);
+            border: none;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 15px rgba(107, 230, 255, 0.4);
+            margin: 5px;
+        }
+        
+        #restartBtn:hover, #startBtn:hover, .difficulty-btn:hover, #menuBtn:hover {
+            background: linear-gradient(to bottom, #5aa0f0, #3a62de);
+            transform: translateY(-2px);
+            box-shadow: 0 0 20px rgba(107, 230, 255, 0.6);
+        }
+        
+        #restartBtn:active, #startBtn:active, .difficulty-btn:active, #menuBtn:active {
+            transform: translateY(0);
+        }
+        
+        .difficulty-btn.selected {
+            background: linear-gradient(to bottom, #ff9900, #ff5500);
+            box-shadow: 0 0 20px rgba(255, 153, 0, 0.6);
+        }
+        
+        #menuBtn {
+            background: linear-gradient(to bottom, #ff6b6b, #ff3838);
+        }
+        
+        #menuBtn:hover {
+            background: linear-gradient(to bottom, #ff8080, #ff5050);
+        }
+        
+        .instructions {
+            text-align: center;
+            margin-top: 25px;
+            max-width: 800px;
+            background: rgba(0, 10, 30, 0.7);
+            padding: 15px 25px;
+            border-radius: 15px;
+            font-size: 1.1rem;
+            box-shadow: 0 0 15px rgba(107, 230, 255, 0.3);
+            border: 1px solid #4a90e2;
+            z-index: 2;
+        }
+        
+        .instructions p {
+            margin: 8px 0;
+            color: #c0d6ff;
+        }
+        
+        .game-over {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 20, 0.9);
+            padding: 30px 40px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 0 40px rgba(255, 50, 50, 0.5);
+            border: 2px solid #ff3232;
+            z-index: 10;
+            backdrop-filter: blur(5px);
+            display: none;
+        }
+        
+        .game-over h2 {
+            font-size: 2.5rem;
+            color: #ff3232;
+            margin-bottom: 15px;
+            text-shadow: 0 0 10px rgba(255, 50, 50, 0.7);
+        }
+        
+        .game-over p {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+        }
+        
+        .menu-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 20, 0.9);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 20;
+            backdrop-filter: blur(3px);
+        }
+        
+        .menu-overlay h2 {
+            font-size: 3rem;
+            margin-bottom: 20px;
+            color: #fff;
+            text-shadow: 0 0 15px #6be6ff;
+        }
+        
+        .difficulty-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 20px 0;
+        }
+        
+        .difficulty-title {
+            font-size: 1.5rem;
+            margin-bottom: 15px;
+            color: #a0d2ff;
+        }
+        
+        .difficulty-options {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .target-indicator {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            border: 3px solid #ff3030;
+            border-radius: 50%;
+            box-shadow: 0 0 20px #ff3030;
+            z-index: 9;
+            display: none;
+            animation: pulse 1s infinite alternate;
+        }
+        
+        @keyframes pulse {
+            from { transform: scale(1); opacity: 0.8; }
+            to { transform: scale(1.2); opacity: 1; }
+        }
+        
+        .warning-text {
+            position: absolute;
+            color: #ff3030;
+            font-size: 24px;
+            font-weight: bold;
+            text-shadow: 0 0 10px rgba(255, 48, 48, 0.8);
+            z-index: 10;
+            pointer-events: none;
+            display: none;
+        }
+        
+        @media (max-width: 600px) {
+            h1 { font-size: 2rem; }
+            .subtitle { font-size: 1rem; }
+            .score-display { font-size: 1rem; padding: 8px 15px; }
+            #restartBtn, #startBtn, .difficulty-btn, #menuBtn { padding: 10px 20px; font-size: 0.9rem; }
+            .instructions { font-size: 0.9rem; padding: 10px 15px; }
+            .game-container { height: 400px; }
+            #gameCanvas { cursor: none; }
+            .difficulty-options { flex-direction: column; gap: 10px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Cosmic Dodge</h1>
+        <div class="subtitle">Navigate through asteroid fields - Choose your challenge!</div>
+    </div>
+    
+    <div class="game-container">
+        <canvas id="gameCanvas"></canvas>
+        <div class="ui-container">
+            <div class="score-display">Score: <span id="score">0</span> | Level: <span id="level">1</span> | Difficulty: <span id="difficulty">Medium</span></div>
+            <div>
+                <button id="menuBtn">Menu</button>
+                <button id="restartBtn">Restart</button>
+            </div>
+        </div>
+        
+        <div class="game-over" id="gameOver">
+            <h2>Game Over</h2>
+            <p>Final Score: <span id="finalScore">0</span></p>
+            <button id="restartGameBtn">Play Again</button>
+        </div>
+        
+        <div class="target-indicator" id="targetIndicator"></div>
+        <div class="warning-text" id="warningText">WARNING: MOVE NOW!</div>
+        
+        <div class="menu-overlay" id="menuOverlay">
+            <h2>Cosmic Dodge</h2>
+            <div class="difficulty-container">
+                <div class="difficulty-title">Select Difficulty:</div>
+                <div class="difficulty-options">
+                    <button class="difficulty-btn" data-difficulty="easy">Easy</button>
+                    <button class="difficulty-btn selected" data-difficulty="medium">Medium</button>
+                    <button class="difficulty-btn" data-difficulty="hard">Hard</button>
+                </div>
+            </div>
+            <button id="startBtn">Start Game</button>
+        </div>
+    </div>
+    
+    <div class="instructions">
+        <p>Controls: Move your mouse to control the spaceship. Dodge the falling asteroids!</p>
+        <p>Stay in one place for too long and a target will appear - MOVE QUICKLY!</p>
+        <p>On mobile: Touch and drag to move the spaceship</p>
+    </div>
+
+    <script>
+        // Game constants
+        const PLAYER_RADIUS = 20;
+        const ASTEROID_MIN_RADIUS = 15;
+        const ASTEROID_MAX_RADIUS = 30;
+        const BASE_ASTEROID_SPEED = 2;
+        const BASE_DROP_INTERVAL = 1500;
+        const MIN_DROP_INTERVAL = 500;
+        const SCORE_INTERVAL = 1000;
+        const LEVEL_THRESHOLD = 20;
+        const STATIONARY_THRESHOLD = 3000; // 3 seconds
+        const STATIONARY_TOLERANCE = 5; // pixels
+        const TARGET_WARNING_TIME = 2000; // 2 seconds warning
+
+        // Difficulty settings
+        const DIFFICULTY = {
+            easy: {
+                asteroidSpeed: 1.5,
+                dropInterval: 2000,
+                stationaryThreshold: 4000,
+                targetWarningTime: 2500,
+                asteroidSizeMod: 0.8,
+                levelIncrement: 0.3
+            },
+            medium: {
+                asteroidSpeed: 2.0,
+                dropInterval: 1500,
+                stationaryThreshold: 3000,
+                targetWarningTime: 2000,
+                asteroidSizeMod: 1.0,
+                levelIncrement: 0.5
+            },
+            hard: {
+                asteroidSpeed: 2.5,
+                dropInterval: 1000,
+                stationaryThreshold: 2000,
+                targetWarningTime: 1500,
+                asteroidSizeMod: 1.2,
+                levelIncrement: 0.7
+            }
+        };
+
+        // Game elements
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreElement = document.getElementById('score');
+        const levelElement = document.getElementById('level');
+        const difficultyElement = document.getElementById('difficulty');
+        const restartBtn = document.getElementById('restartBtn');
+        const startBtn = document.getElementById('startBtn');
+        const menuBtn = document.getElementById('menuBtn');
+        const menuOverlay = document.getElementById('menuOverlay');
+        const gameOverScreen = document.getElementById('gameOver');
+        const finalScoreElement = document.getElementById('finalScore');
+        const restartGameBtn = document.getElementById('restartGameBtn');
+        const targetIndicator = document.getElementById('targetIndicator');
+        const warningText = document.getElementById('warningText');
+        const difficultyBtns = document.querySelectorAll('.difficulty-btn');
+
+        // Game state
+        let player, asteroids, particles, backgroundStars, nebulae;
+        let score, level, gameActive, asteroidSpeed, dropInterval, lastScoreTime, lastDropTime, lastTime;
+        let mouseX = 0, mouseY = 0;
+        let stationaryStartTime = null;
+        let isTouch = false;
+        let targetWarningTime = null;
+        let isTargeting = false;
+        let currentDifficulty = 'medium';
+        let stationaryThreshold = STATIONARY_THRESHOLD;
+        let targetWarningTimeValue = TARGET_WARNING_TIME;
+
+        // Initialize game variables
+        function initializeGameVars() {
+            // Set difficulty-based values
+            const difficultySettings = DIFFICULTY[currentDifficulty];
+            asteroidSpeed = difficultySettings.asteroidSpeed;
+            dropInterval = difficultySettings.dropInterval;
+            stationaryThreshold = difficultySettings.stationaryThreshold;
+            targetWarningTimeValue = difficultySettings.targetWarningTime;
+            
+            player = { 
+                x: canvas.width/2, 
+                y: canvas.height - PLAYER_RADIUS*2, 
+                radius: PLAYER_RADIUS,
+                lastX: canvas.width/2, 
+                lastY: canvas.height - PLAYER_RADIUS*2,
+                stationaryTime: 0,
+                color: '#4a90e2',
+                thrusterOn: false,
+                thrusterParticles: []
+            };
+            
+            asteroids = [];
+            particles = [];
+            score = 0;
+            level = 1;
+            gameActive = false;
+            lastScoreTime = performance.now();
+            lastDropTime = performance.now();
+            stationaryStartTime = null;
+            targetWarningTime = null;
+            isTargeting = false;
+            
+            // Update UI
+            scoreElement.textContent = score;
+            levelElement.textContent = level;
+            difficultyElement.textContent = currentDifficulty.charAt(0).toUpperCase() + currentDifficulty.slice(1);
+            
+            // Set initial mouse position
+            mouseX = player.x;
+            mouseY = player.y;
+            
+            // Hide target indicator
+            targetIndicator.style.display = 'none';
+            warningText.style.display = 'none';
+        }
+
+        // Create background stars
+        function createBackgroundStars() {
+            backgroundStars = [];
+            nebulae = [];
+            
+            // Create stars
+            for (let i = 0; i < 100; i++) {
+                backgroundStars.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    radius: Math.random() * 1.5 + 0.5,
+                    speed: Math.random() * 0.3 + 0.1,
+                    alpha: Math.random() * 0.5 + 0.3
+                });
+            }
+            
+            // Create nebulae
+            for (let i = 0; i < 3; i++) {
+                nebulae.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    radius: Math.random() * 100 + 50,
+                    color: `hsl(${Math.random() * 60 + 200}, 70%, 30%)`,
+                    alpha: Math.random() * 0.1 + 0.05
+                });
+            }
+        }
+
+        // Draw background with stars and nebulae
+        function drawBackground() {
+            // Draw space background
+            ctx.fillStyle = '#000';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw nebulae
+            nebulae.forEach(nebula => {
+                ctx.globalAlpha = nebula.alpha;
+                ctx.fillStyle = nebula.color;
+                ctx.beginPath();
+                ctx.arc(nebula.x, nebula.y, nebula.radius, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            
+            ctx.globalAlpha = 1;
+            
+            // Draw and update stars
+            backgroundStars.forEach(star => {
+                ctx.globalAlpha = star.alpha;
+                ctx.fillStyle = 'white';
+                ctx.beginPath();
+                ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Move stars
+                star.y += star.speed;
+                if (star.y > canvas.height) {
+                    star.y = 0;
+                    star.x = Math.random() * canvas.width;
+                }
+            });
+            
+            ctx.globalAlpha = 1;
+        }
+
+        // Draw the player (spaceship)
+        function drawPlayer() {
+            // Draw thruster particles
+            updateThrusterParticles();
+            
+            // Draw spaceship
+            ctx.save();
+            ctx.translate(player.x, player.y);
+            
+            // Draw spaceship body
+            ctx.fillStyle = player.color;
+            ctx.beginPath();
+            ctx.moveTo(0, -player.radius);
+            ctx.lineTo(-player.radius, player.radius);
+            ctx.lineTo(0, player.radius * 0.6);
+            ctx.lineTo(player.radius, player.radius);
+            ctx.closePath();
+            ctx.fill();
+            
+            // Draw cockpit
+            ctx.fillStyle = '#6be6ff';
+            ctx.beginPath();
+            ctx.arc(0, -player.radius * 0.2, player.radius * 0.4, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Draw thruster when moving
+            if (player.thrusterOn) {
+                ctx.fillStyle = '#ff5500';
+                ctx.beginPath();
+                ctx.moveTo(-player.radius * 0.5, player.radius * 0.6);
+                ctx.lineTo(0, player.radius * 1.5);
+                ctx.lineTo(player.radius * 0.5, player.radius * 0.6);
+                ctx.closePath();
+                ctx.fill();
+                
+                ctx.fillStyle = '#ffcc00';
+                ctx.beginPath();
+                ctx.moveTo(-player.radius * 0.3, player.radius * 0.6);
+                ctx.lineTo(0, player.radius * 1.2);
+                ctx.lineTo(player.radius * 0.3, player.radius * 0.6);
+                ctx.closePath();
+                ctx.fill();
+            }
+            
+            ctx.restore();
+        }
+        
+        // Update thruster particles
+        function updateThrusterParticles() {
+            if (player.thrusterOn) {
+                // Add new particles
+                for (let i = 0; i < 3; i++) {
+                    player.thrusterParticles.push({
+                        x: player.x + (Math.random() * 20 - 10),
+                        y: player.y + player.radius * 0.6,
+                        vx: (Math.random() - 0.5) * 2,
+                        vy: Math.random() * 3 + 2,
+                        radius: Math.random() * 3 + 1,
+                        color: i % 2 === 0 ? '#ff5500' : '#ffcc00',
+                        life: 1.0
+                    });
+                }
+            }
+            
+            // Update existing particles
+            for (let i = player.thrusterParticles.length - 1; i >= 0; i--) {
+                const particle = player.thrusterParticles[i];
+                
+                particle.x += particle.vx;
+                particle.y += particle.vy;
+                particle.life -= 0.05;
+                
+                if (particle.life <= 0) {
+                    player.thrusterParticles.splice(i, 1);
+                    continue;
+                }
+                
+                ctx.globalAlpha = particle.life;
+                ctx.fillStyle = particle.color;
+                ctx.beginPath();
+                ctx.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            ctx.globalAlpha = 1;
+        }
+
+        // Create a new asteroid
+        function createAsteroid() {
+            const difficultySettings = DIFFICULTY[currentDifficulty];
+            const sizeMod = difficultySettings.asteroidSizeMod;
+            const minRadius = ASTEROID_MIN_RADIUS * sizeMod;
+            const maxRadius = ASTEROID_MAX_RADIUS * sizeMod;
+            
+            const radius = Math.random() * (maxRadius - minRadius) + minRadius;
+            const x = Math.random() * (canvas.width - radius * 2) + radius;
+            
+            return {
+                x: x,
+                y: -radius,
+                radius: radius,
+                rotation: Math.random() * Math.PI * 2,
+                rotationSpeed: (Math.random() - 0.5) * 0.05,
+                color: '#8a704c',
+                points: createAsteroidPoints(radius)
+            };
+        }
+        
+        // Create a targeted asteroid
+        function createTargetedAsteroid() {
+            const difficultySettings = DIFFICULTY[currentDifficulty];
+            const sizeMod = difficultySettings.asteroidSizeMod;
+            const radius = ASTEROID_MAX_RADIUS * 1.2 * sizeMod;
+            
+            return {
+                x: player.x,
+                y: -radius,
+                radius: radius,
+                rotation: Math.random() * Math.PI * 2,
+                rotationSpeed: (Math.random() - 0.5) * 0.05,
+                color: '#ff3030',
+                points: createAsteroidPoints(radius),
+                isTargeted: true,
+                speed: asteroidSpeed * 1.5
+            };
+        }
+
+        // Create irregular points for asteroid shape
+        function createAsteroidPoints(radius) {
+            const points = [];
+            const numPoints = 7 + Math.floor(Math.random() * 5);
+            
+            for (let i = 0; i < numPoints; i++) {
+                const angle = (i / numPoints) * Math.PI * 2;
+                const distance = radius * (0.8 + Math.random() * 0.4);
+                points.push({
+                    x: Math.cos(angle) * distance,
+                    y: Math.sin(angle) * distance
+                });
+            }
+            
+            return points;
+        }
+
+        // Draw an asteroid
+        function drawAsteroid(asteroid) {
+            ctx.save();
+            ctx.translate(asteroid.x, asteroid.y);
+            ctx.rotate(asteroid.rotation);
+            
+            ctx.fillStyle = asteroid.color;
+            ctx.strokeStyle = asteroid.isTargeted ? '#ff0000' : '#63513a';
+            ctx.lineWidth = asteroid.isTargeted ? 3 : 2;
+            
+            ctx.beginPath();
+            ctx.moveTo(asteroid.points[0].x, asteroid.points[0].y);
+            
+            for (let i = 1; i < asteroid.points.length; i++) {
+                ctx.lineTo(asteroid.points[i].x, asteroid.points[i].y);
+            }
+            
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            
+            // Add some details to the asteroid
+            if (asteroid.points.length > 3) {
+                ctx.fillStyle = asteroid.isTargeted ? '#ff6060' : '#63513a';
+                ctx.beginPath();
+                ctx.arc(asteroid.points[3].x * 0.5, asteroid.points[3].y * 0.5, asteroid.radius * 0.2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            ctx.restore();
+        }
+
+        // Draw all asteroids
+        function drawAsteroids() {
+            asteroids.forEach(asteroid => {
+                drawAsteroid(asteroid);
+            });
+        }
+
+        // Create explosion particles
+        function createExplosion(x, y, color, count) {
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = Math.random() * 3 + 1;
+                const size = Math.random() * 3 + 1;
+                
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    radius: size,
+                    color: color,
+                    life: 1.0
+                });
+            }
+        }
+
+        // Draw and update particles
+        function updateParticles() {
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const particle = particles[i];
+                
+                particle.x += particle.vx;
+                particle.y += particle.vy;
+                particle.life -= 0.02;
+                
+                if (particle.life <= 0) {
+                    particles.splice(i, 1);
+                    continue;
+                }
+                
+                ctx.globalAlpha = particle.life;
+                ctx.fillStyle = particle.color;
+                ctx.beginPath();
+                ctx.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            ctx.globalAlpha = 1;
+        }
+
+        // Check for collisions
+        function checkCollisions() {
+            for (let i = asteroids.length - 1; i >= 0; i--) {
+                const asteroid = asteroids[i];
+                
+                // More precise collision detection
+                const dx = player.x - asteroid.x;
+                const dy = player.y - asteroid.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                
+                if (distance < (player.radius + asteroid.radius) * 0.8) {
+                    // Collision detected
+                    gameOver();
+                    createExplosion(player.x, player.y, '#ffffff', 30);
+                    return;
+                }
+            }
+        }
+
+        // Update game state
+        function update(deltaTime) {
+            if (!gameActive) return;
+            
+            // Update player position based on mouse
+            player.lastX = player.x;
+            player.lastY = player.y;
+            
+            player.x = mouseX;
+            player.y = mouseY;
+            
+            // Keep player within bounds
+            player.x = Math.max(player.radius, Math.min(canvas.width - player.radius, player.x));
+            player.y = Math.max(player.radius, Math.min(canvas.height - player.radius, player.y));
+            
+            // Check if player is moving (for thruster effect)
+            const deltaX = Math.abs(player.x - player.lastX);
+            const deltaY = Math.abs(player.y - player.lastY);
+            player.thrusterOn = deltaX > 1 || deltaY > 1;
+            
+            // Check if player is stationary with tolerance
+            const moved = deltaX > STATIONARY_TOLERANCE || deltaY > STATIONARY_TOLERANCE;
+            
+            if (moved) {
+                stationaryStartTime = null;
+                player.stationaryTime = 0;
+                
+                // Hide target indicator if player moves
+                if (isTargeting) {
+                    targetIndicator.style.display = 'none';
+                    warningText.style.display = 'none';
+                    isTargeting = false;
+                    targetWarningTime = null;
+                }
+            } else {
+                if (stationaryStartTime === null) {
+                    stationaryStartTime = performance.now();
+                }
+                
+                player.stationaryTime = performance.now() - stationaryStartTime;
+                
+                // Show target indicator after stationary threshold
+                if (player.stationaryTime > stationaryThreshold) {
+                    if (!isTargeting) {
+                        isTargeting = true;
+                        targetWarningTime = performance.now();
+                    }
+                    
+                    // Update target indicator position
+                    targetIndicator.style.display = 'block';
+                    targetIndicator.style.left = (player.x - 30) + 'px';
+                    targetIndicator.style.top = (player.y - 30) + 'px';
+                    
+                    // Show warning text
+                    warningText.style.display = 'block';
+                    warningText.style.left = (player.x - 100) + 'px';
+                    warningText.style.top = (player.y - 70) + 'px';
+                    
+                    // Drop targeted asteroid after warning period
+                    if (performance.now() - targetWarningTime > targetWarningTimeValue) {
+                        asteroids.push(createTargetedAsteroid());
+                        targetIndicator.style.display = 'none';
+                        warningText.style.display = 'none';
+                        stationaryStartTime = null;
+                        isTargeting = false;
+                    }
+                }
+            }
+            
+            // Add score every second
+            if (performance.now() - lastScoreTime > SCORE_INTERVAL) {
+                score++;
+                scoreElement.textContent = score;
+                lastScoreTime = performance.now();
+                
+                // Level up every 20 points
+                if (score % LEVEL_THRESHOLD === 0) {
+                    levelUp();
+                }
+            }
+            
+            // Create new asteroids
+            if (performance.now() - lastDropTime > dropInterval) {
+                asteroids.push(createAsteroid());
+                lastDropTime = performance.now();
+            }
+            
+            // Update asteroids
+            for (let i = asteroids.length - 1; i >= 0; i--) {
+                const asteroid = asteroids[i];
+                
+                // Targeted asteroids move faster
+                const speed = asteroid.isTargeted ? asteroid.speed : asteroidSpeed;
+                asteroid.y += speed;
+                asteroid.rotation += asteroid.rotationSpeed;
+                
+                // Remove asteroids that are off screen
+                if (asteroid.y - asteroid.radius > canvas.height) {
+                    asteroids.splice(i, 1);
+                }
+            }
+            
+            // Check for collisions
+            checkCollisions();
+        }
+
+        // Draw everything
+        function draw() {
+            // Clear canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw background
+            drawBackground();
+            
+            // Draw player
+            drawPlayer();
+            
+            // Draw asteroids
+            drawAsteroids();
+            
+            // Draw particles
+            updateParticles();
+        }
+
+        // Game loop
+        function gameLoop() {
+            const now = performance.now();
+            const deltaTime = lastTime ? (now - lastTime) / 1000 : 0;
+            lastTime = now;
+            
+            update(deltaTime);
+            draw();
+            
+            if (gameActive) {
+                requestAnimationFrame(gameLoop);
+            }
+        }
+
+        // Level up function
+        function levelUp() {
+            const difficultySettings = DIFFICULTY[currentDifficulty];
+            
+            level++;
+            levelElement.textContent = level;
+            
+            // Increase difficulty based on level and difficulty setting
+            asteroidSpeed += difficultySettings.levelIncrement;
+            dropInterval = Math.max(MIN_DROP_INTERVAL, dropInterval - 50);
+            
+            // Visual effect for level up
+            createExplosion(canvas.width / 2, canvas.height / 2, '#6be6ff', 50);
+        }
+
+        // Game over function
+        function gameOver() {
+            gameActive = false;
+            finalScoreElement.textContent = score;
+            gameOverScreen.style.display = 'block';
+            
+            // Hide target indicator
+            targetIndicator.style.display = 'none';
+            warningText.style.display = 'none';
+        }
+
+        // Start the game
+        function startGame() {
+            menuOverlay.style.display = 'none';
+            gameOverScreen.style.display = 'none';
+            initializeGameVars();
+            createBackgroundStars();
+            gameActive = true;
+            lastTime = performance.now();
+            gameLoop();
+        }
+
+        // Restart the game
+        function restartGame() {
+            gameOverScreen.style.display = 'none';
+            initializeGameVars();
+            createBackgroundStars();
+            gameActive = true;
+            lastTime = performance.now();
+            gameLoop();
+        }
+
+        // Return to menu
+        function returnToMenu() {
+            gameActive = false;
+            gameOverScreen.style.display = 'none';
+            menuOverlay.style.display = 'flex';
+            
+            // Hide target indicator
+            targetIndicator.style.display = 'none';
+            warningText.style.display = 'none';
+        }
+
+        // Handle difficulty selection
+        function selectDifficulty(difficulty) {
+            currentDifficulty = difficulty;
+            
+            // Update UI
+            difficultyBtns.forEach(btn => {
+                if (btn.dataset.difficulty === difficulty) {
+                    btn.classList.add('selected');
+                } else {
+                    btn.classList.remove('selected');
+                }
+            });
+        }
+
+        // Handle mouse movement
+        function handleMouseMove(e) {
+            if (!gameActive) return;
+            
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            
+            mouseX = (e.clientX - rect.left) * scaleX;
+            mouseY = (e.clientY - rect.top) * scaleY;
+        }
+
+        // Handle touch events
+        function handleTouchStart(e) {
+            e.preventDefault();
+            isTouch = true;
+            const touch = e.touches[0];
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            
+            mouseX = (touch.clientX - rect.left) * scaleX;
+            mouseY = (touch.clientY - rect.top) * scaleY;
+        }
+
+        function handleTouchMove(e) {
+            e.preventDefault();
+            if (!gameActive) return;
+            
+            const touch = e.touches[0];
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            
+            mouseX = (touch.clientX - rect.left) * scaleX;
+            mouseY = (touch.clientY - rect.top) * scaleY;
+        }
+
+        // Resize canvas to fit container
+        function resizeCanvas() {
+            const container = canvas.parentElement;
+            canvas.width = container.offsetWidth;
+            canvas.height = container.offsetHeight;
+            
+            // Recreate background elements for new canvas size
+            if (backgroundStars && backgroundStars.length > 0) {
+                createBackgroundStars();
+            }
+            
+            if (gameActive && player) {
+                // Keep player within new bounds
+                player.x = Math.max(player.radius, Math.min(canvas.width - player.radius, player.x));
+                player.y = Math.max(player.radius, Math.min(canvas.height - player.radius, player.y));
+                mouseX = player.x;
+                mouseY = player.y;
+            }
+        }
+
+        // Prevent context menu on right click
+        function preventContextMenu(e) {
+            e.preventDefault();
+            return false;
+        }
+
+        // Event listeners
+        startBtn.addEventListener('click', startGame);
+        restartBtn.addEventListener('click', restartGame);
+        restartGameBtn.addEventListener('click', restartGame);
+        menuBtn.addEventListener('click', returnToMenu);
+        
+        // Difficulty selection
+        difficultyBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                selectDifficulty(btn.dataset.difficulty);
+            });
+        });
+        
+        canvas.addEventListener('mousemove', handleMouseMove);
+        canvas.addEventListener('touchstart', handleTouchStart, { passive: false });
+        canvas.addEventListener('touchmove', handleTouchMove, { passive: false });
+        canvas.addEventListener('contextmenu', preventContextMenu);
+        window.addEventListener('resize', resizeCanvas);
+
+        // Prevent scrolling on touch devices
+        document.addEventListener('touchstart', function(e) {
+            if (e.target === canvas) {
+                e.preventDefault();
+            }
+        }, { passive: false });
+
+        document.addEventListener('touchend', function(e) {
+            if (e.target === canvas) {
+                e.preventDefault();
+            }
+        }, { passive: false });
+
+        document.addEventListener('touchmove', function(e) {
+            if (e.target === canvas) {
+                e.preventDefault();
+            }
+        }, { passive: false });
+
+        // Initialize on load
+        window.addEventListener('load', () => {
+            resizeCanvas();
+            initializeGameVars();
+            createBackgroundStars();
+        });
+
+        // Handle visibility change to pause game
+        document.addEventListener('visibilitychange', function() {
+            if (document.hidden && gameActive) {
+                // Pause the game when tab is not visible
+                gameActive = false;
+            }
+        });
+    </script>
+</body>
+</html>
